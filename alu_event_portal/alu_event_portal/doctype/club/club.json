@@ -1,0 +1,141 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:club_name",
+ "creation": "2026-04-30 13:01:06.437372",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "club_name",
+  "club_leader",
+  "faculty_advisor",
+  "date_established",
+  "total_members",
+  "club_members",
+  "description",
+  "status",
+  "primary_color",
+  "secondary_color",
+  "club_logo",
+  "poster_style",
+  "brand_description"
+ ],
+ "fields": [
+  {
+   "fieldname": "club_name",
+   "fieldtype": "Data",
+   "label": "Club Name",
+   "unique": 1
+  },
+  {
+   "fieldname": "club_leader",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Club Leader",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "faculty_advisor",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Faculty Advisor",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "date_established",
+   "fieldtype": "Date",
+   "label": "Date Established"
+  },
+  {
+   "fieldname": "total_members",
+   "fieldtype": "Int",
+   "label": "Total Members",
+   "read_only": 1
+  },
+  {
+   "fieldname": "club_members",
+   "fieldtype": "Table",
+   "label": "Club Members",
+   "options": "Club Member"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description"
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Active\nInactive"
+  },
+  {
+   "fieldname": "primary_color",
+   "fieldtype": "Color",
+   "label": "Primary Color"
+  },
+  {
+   "fieldname": "secondary_color",
+   "fieldtype": "Color",
+   "label": "Secondary Color"
+  },
+  {
+   "fieldname": "club_logo",
+   "fieldtype": "Attach Image",
+   "label": "Club Logo"
+  },
+  {
+   "fieldname": "poster_style",
+   "fieldtype": "Select",
+   "label": "Poster Style",
+   "options": "Minimalist\nBold\nProfessional\nColorful\nCorporate"
+  },
+  {
+   "fieldname": "brand_description",
+   "fieldtype": "Text",
+   "label": "Brand Description"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-05-15 15:33:32.482286",
+ "modified_by": "Administrator",
+ "module": "ALU Event Portal",
+ "name": "Club",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Guest",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

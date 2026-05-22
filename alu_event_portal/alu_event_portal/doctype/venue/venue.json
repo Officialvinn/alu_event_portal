@@ -1,0 +1,106 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:venue_name",
+ "creation": "2026-04-29 21:30:39.121286",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "venue_name",
+  "venue_type",
+  "location",
+  "capacity",
+  "available_from",
+  "available_on_weekends",
+  "available_equipment",
+  "description",
+  "status"
+ ],
+ "fields": [
+  {
+   "fieldname": "venue_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Venue Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "venue_type",
+   "fieldtype": "Select",
+   "label": "Venue Type",
+   "options": "Classroom\nLearning Commons",
+   "reqd": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Location",
+   "reqd": 1
+  },
+  {
+   "fieldname": "capacity",
+   "fieldtype": "Int",
+   "label": "Capacity",
+   "reqd": 1
+  },
+  {
+   "fieldname": "available_from",
+   "fieldtype": "Time",
+   "label": "Available From",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "available_on_weekends",
+   "fieldtype": "Check",
+   "label": "Available on Weekends"
+  },
+  {
+   "fieldname": "available_equipment",
+   "fieldtype": "Table",
+   "label": "Available Equipment",
+   "options": "Venue Equipement"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description"
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Active\nUnder Maintenance"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-04-29 21:46:47.612270",
+ "modified_by": "Administrator",
+ "module": "ALU Event Portal",
+ "name": "Venue",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

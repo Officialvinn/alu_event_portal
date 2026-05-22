@@ -1,0 +1,58 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-04-29 22:25:51.608748",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "member",
+  "date_joined",
+  "is_club_official",
+  "position"
+ ],
+ "fields": [
+  {
+   "fieldname": "member",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Member",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "date_joined",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Date Joined",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_club_official",
+   "fieldtype": "Check",
+   "label": "Is Club Official",
+   "read_only": 1
+  },
+  {
+   "fieldname": "position",
+   "fieldtype": "Data",
+   "label": "Position",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-04-30 12:59:36.505686",
+ "modified_by": "Administrator",
+ "module": "ALU Event Portal",
+ "name": "Club Member",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

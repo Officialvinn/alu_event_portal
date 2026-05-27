@@ -1,8 +1,13 @@
-__pycache__/
 *.pyc
-*.pyo
-*.egg-info/
+*.egg-info
+*.swp
+tags
 .DS_Store
+__pycache__/
 node_modules/
-.vscode/
 .idea/
+.vscode/
+*.log
+build/
+dist/
+.env

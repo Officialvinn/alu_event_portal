@@ -145,6 +145,73 @@ Respond ONLY with valid JSON in this exact format, no other text:
             frappe.log_error(f'Gemini details failed: {str(e)}')
         return None
 
+    def _get_claude_poster_details(self, club=None):
+        try:
+            api_key = frappe.conf.get('claude_api_key')
+            if not api_key:
+                return None
+
+            # Build club branding context
+            branding = ""
+            if club:
+                if club.primary_color:
+                    branding += f"\nClub primary color: {club.primary_color}"
+                if club.secondary_color:
+                    branding += f"\nClub secondary color: {club.secondary_color}"
+                if club.poster_style:
+                    branding += f"\nClub poster style: {club.poster_style}"
+                if club.brand_description:
+                    branding += f"\nClub brand guidelines: {club.brand_description}"
+
+            prompt = f"""You are a creative event designer. Given this event information, generate a JSON response with creative poster details.
+
+Event: {self.event_name}
+Club: {self.organised_by}
+Date: {self.event_date}
+Venue: {self.venue}
+Description: {self.description or 'A campus event at ALU'}
+{branding}
+
+Respond ONLY with valid JSON in this exact format, no other text:
+{{
+    "tagline": "A short punchy tagline for the event (max 8 words)",
+    "accent_color": "A hex color code that fits the event mood{' - use the club primary color if provided' if club and club.primary_color else ''}",
+    "emoji": "A single relevant emoji for the event",
+    "mood": "One word describing the event mood (e.g. Energetic, Professional, Creative, Fun)"
+}}"""
+
+            response = requests.post(
+                'https://api.anthropic.com/v1/messages',
+                headers={
+                    'x-api-key': api_key,
+                    'anthropic-version': '2023-06-01',
+                    'content-type': 'application/json',
+                },
+                json={
+                    'model': 'claude-haiku-4-5-20251001',
+                    'max_tokens': 200,
+                    'messages': [{'role': 'user', 'content': prompt}]
+                },
+                timeout=15
+            )
+
+            if response.status_code == 200:
+                text = response.json()['content'][0]['text'].strip()
+                if text.startswith('```'):
+                    text = text.split('```')[1]
+                    if text.startswith('json'):
+                        text = text[4:]
+                import json
+                return json.loads(text.strip())
+            else:
+                frappe.log_error(
+                    f'Claude API returned {response.status_code}: {response.text[:500]}',
+                    'Claude Poster Details'
+                )
+        except Exception as e:
+            frappe.log_error(f'Claude details failed: {str(e)}', 'Claude Poster Details')
+        return None
+
     def _copy_poster_to_instances(self, poster_url):
         try:
             instances = frappe.get_all('Campus Event',
@@ -169,10 +236,10 @@ Respond ONLY with valid JSON in this exact format, no other text:
             except Exception:
                 pass
 
-            # Get Gemini creative details with club branding
-            details = self._get_gemini_poster_details(club)
+            # Get Claude creative details with club branding
+            details = self._get_claude_poster_details(club)
 
-            # Use club colors if available, otherwise use Gemini suggestion
+            # Use club colors if available, otherwise use Claude suggestion
             if club and club.primary_color:
                 accent_color = club.primary_color
             elif details:

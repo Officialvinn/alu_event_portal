@@ -11,8 +11,55 @@ class CampusEvent(Document):
             self.generate_recurring_instances()
 
     def on_update_after_submit(self):
-        if self.workflow_state == 'Approved' and not self.event_poster:
-            self.generate_poster()
+        if self.status == 'Approved' and not self.event_poster:
+            # Auto-poster disabled: leaders generate posters on demand via
+            # the AI poster tool (alu_event_portal.api.generate_ai_poster).
+            # Wrapped so a poster failure can never block approval.
+            try:
+                self.generate_poster()
+            except Exception as e:
+                frappe.log_error(f'Auto poster skipped: {e}', 'Campus Event')
+
+    def validate(self):
+        """Enforce that status transitions respect roles.
+        Without this, Club Leaders can set status='Approved' themselves
+        because status is a plain Select field with write permission."""
+
+        # Internal flag bypass: generate_recurring_instances sets this when
+        # creating child instances; the parent's approval is authoritative.
+        if frappe.flags.get('creating_recurring_instance'):
+            return
+
+        # Administrative contexts (migrations, fixtures, install scripts)
+        if frappe.flags.get('in_install') or frappe.flags.get('in_migrate'):
+            return
+
+        privileged_statuses = {
+            'Approved', 'Venue Conflict', 'Schedule Conflict', 'Permanently Rejected'
+        }
+        allowed_roles = {'Student Life', 'System Manager', 'Administrator'}
+
+        if self.is_new():
+            if self.status in privileged_statuses:
+                roles = set(frappe.get_roles(frappe.session.user))
+                if not (roles & allowed_roles):
+                    frappe.throw(
+                        f"Only Student Life can create events with status '{self.status}'.",
+                        frappe.PermissionError,
+                    )
+            return
+
+        old = self.get_doc_before_save()
+        if old is None or old.status == self.status:
+            return
+
+        if self.status in privileged_statuses:
+            roles = set(frappe.get_roles(frappe.session.user))
+            if not (roles & allowed_roles):
+                frappe.throw(
+                    f"Only Student Life can set status to '{self.status}'.",
+                    frappe.PermissionError,
+                )
 
     def generate_poster(self):
         try:
@@ -224,9 +271,11 @@ Respond ONLY with valid JSON in this exact format, no other text:
         except Exception as e:
             frappe.log_error(f'Copy poster to instances failed: {str(e)}')
 
+    @frappe.whitelist()
     def generate_template_poster(self):
         try:
             import imgkit
+            import time
             from frappe.utils import formatdate
 
             # Fetch club branding
@@ -239,46 +288,70 @@ Respond ONLY with valid JSON in this exact format, no other text:
             # Get Claude creative details with club branding
             details = self._get_claude_poster_details(club)
 
-            # Use club colors if available, otherwise use Claude suggestion
-            if club and club.primary_color:
-                accent_color = club.primary_color
-            elif details:
-                accent_color = details.get('accent_color', '#00B4D8')
-            else:
-                accent_color = '#00B4D8'
-
-            if club and club.secondary_color:
-                secondary_color = club.secondary_color
-            else:
-                secondary_color = '#F5A623'
-
             tagline = details.get('tagline', 'Join us for this amazing event!') if details else 'Join us for this amazing event!'
-            emoji = details.get('emoji', '🎉') if details else '🎉'
+            emoji = details.get('emoji', 'CALENDAR') if details else 'CALENDAR'
             mood = details.get('mood', 'Exciting') if details else 'Exciting'
 
-            # Use club poster style for background
-            if club and club.poster_style == 'Minimalist':
-                bg_color = '#FFFFFF'
-                text_color = '#1B1464'
-                border = f'border: 3px solid {accent_color};'
-            elif club and club.poster_style == 'Bold':
-                bg_color = accent_color
-                text_color = '#FFFFFF'
-                border = ''
-            elif club and club.poster_style == 'Corporate':
-                bg_color = '#1a1a2e'
-                text_color = '#FFFFFF'
-                border = ''
+            # --- Color scheme derived from Claude's accent_color ---------------
+            def _hex_to_rgb(h):
+                h = (h or '').lstrip('#')
+                if len(h) != 6:
+                    return (27, 20, 100)
+                try:
+                    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+                except Exception:
+                    return (27, 20, 100)
+
+            def _rgb_to_hex(rgb):
+                return '#%02x%02x%02x' % tuple(max(0, min(255, int(c))) for c in rgb)
+
+            def _luminance(rgb):
+                r, g, b = [c / 255.0 for c in rgb]
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+            def _darken(rgb, f=0.78):
+                return tuple(c * f for c in rgb)
+
+            def _tint(rgb, f=0.20):
+                return tuple(c + (255 - c) * f for c in rgb)
+
+            if club and club.primary_color:
+                accent_hex = club.primary_color
+            elif details and details.get('accent_color'):
+                accent_hex = details.get('accent_color')
             else:
-                bg_color = '#1B1464'
-                text_color = '#FFFFFF'
-                border = ''
+                accent_hex = '#003087'
+
+            accent_rgb = _hex_to_rgb(accent_hex)
+            accent_hex = _rgb_to_hex(accent_rgb)
+
+            bg_rgb = _darken(accent_rgb, 0.80)
+            bg_color = _rgb_to_hex(bg_rgb)
+            is_light_bg = _luminance(bg_rgb) > 0.55
+            text_color = '#1B1464' if is_light_bg else '#FFFFFF'
+            shape_color = _rgb_to_hex(_tint(accent_rgb, 0.30))
+            accent_color = accent_hex
+            muted = 'rgba(0,0,0,0.45)' if is_light_bg else 'rgba(255,255,255,0.7)'
+            faint = 'rgba(0,0,0,0.08)' if is_light_bg else 'rgba(255,255,255,0.08)'
+            faint_line = 'rgba(0,0,0,0.12)' if is_light_bg else 'rgba(255,255,255,0.15)'
+
+            logo_bg = '#6B84B0'
 
             formatted_date = formatdate(self.event_date, 'EEEE, MMMM d, yyyy')
             start = str(self.start_time)[:5] if self.start_time else ''
             end = str(self.end_time)[:5] if self.end_time else ''
 
-            # Club logo HTML
+            description = (self.description or '').strip()
+            import re
+            description = re.sub(r'<[^>]+>', ' ', description)
+            description = re.sub(r'\s+', ' ', description).strip()
+            if len(description) > 220:
+                description = description[:217].rsplit(' ', 1)[0] + '...'
+            description_html = (
+                f'<div class="description">{frappe.utils.escape_html(description)}</div>'
+                if description else ''
+            )
+
             logo_html = ''
             if club and club.club_logo:
                 logo_url = f'http://alu.site:8000{club.club_logo}'
@@ -298,7 +371,6 @@ Respond ONLY with valid JSON in this exact format, no other text:
     background: {bg_color};
     color: {text_color};
     overflow: hidden;
-    {border}
   }}
   .poster {{
     width: 1080px;
@@ -306,148 +378,115 @@ Respond ONLY with valid JSON in this exact format, no other text:
     position: relative;
     display: flex;
     flex-direction: column;
-    padding: 60px;
-  }}
-  .top-bar {{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 50px;
-  }}
-  .alu-logo {{
-    background: {secondary_color};
-    color: #1B1464;
-    font-weight: 900;
-    font-size: 28px;
-    padding: 10px 20px;
-    border-radius: 8px;
-    letter-spacing: 2px;
-  }}
-  .mood-badge {{
-    background: {accent_color};
-    color: white;
-    font-weight: 700;
-    font-size: 14px;
-    padding: 6px 16px;
-    border-radius: 50px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-  }}
-  .club-name {{
-    font-size: 16px;
-    color: {'rgba(0,0,0,0.5)' if bg_color == '#FFFFFF' else 'rgba(255,255,255,0.7)'};
-    font-weight: 500;
-    margin-bottom: 12px;
-  }}
-  .event-emoji {{
-    font-size: 60px;
-    margin-bottom: 16px;
-    display: block;
-  }}
-  .divider {{
-    width: 80px;
-    height: 4px;
-    background: {accent_color};
-    margin-bottom: 24px;
-    border-radius: 2px;
-  }}
-  .event-type {{
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 4px;
-    text-transform: uppercase;
-    color: {accent_color};
-    margin-bottom: 16px;
-  }}
-  .event-name {{
-    font-size: 68px;
-    font-weight: 900;
-    line-height: 1.05;
-    margin-bottom: 16px;
-    max-width: 900px;
-    color: {text_color};
-  }}
-  .tagline {{
-    font-size: 22px;
-    color: {accent_color};
-    font-weight: 500;
-    font-style: italic;
-    margin-bottom: 40px;
-    max-width: 700px;
-  }}
-  .details {{
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin-top: auto;
-  }}
-  .detail-item {{
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    font-size: 22px;
-    color: {text_color};
-  }}
-  .detail-icon {{
-    width: 40px;
-    height: 40px;
-    background: {accent_color};
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    flex-shrink: 0;
-  }}
-  .bottom-bar {{
-    margin-top: 40px;
-    padding-top: 20px;
-    border-top: 1px solid {'rgba(0,0,0,0.1)' if bg_color == '#FFFFFF' else 'rgba(255,255,255,0.15)'};
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }}
-  .bottom-text {{
-    font-size: 13px;
-    color: {'rgba(0,0,0,0.3)' if bg_color == '#FFFFFF' else 'rgba(255,255,255,0.4)'};
-    letter-spacing: 2px;
-    text-transform: uppercase;
-  }}
-  .circle1 {{
-    position: absolute;
-    width: 500px;
-    height: 500px;
-    border-radius: 50%;
-    border: 80px solid {'rgba(0,0,0,0.03)' if bg_color == '#FFFFFF' else 'rgba(255,255,255,0.03)'};
-    top: -150px;
-    right: -150px;
-  }}
-  .circle2 {{
-    position: absolute;
-    width: 300px;
-    height: 300px;
-    border-radius: 50%;
-    background: {accent_color};
-    opacity: 0.05;
-    bottom: 80px;
-    right: 40px;
+    padding: 72px;
+    z-index: 2;
   }}
   .accent-bar {{
     position: absolute;
-    left: 0;
-    top: 0;
-    width: 12px;
-    height: 100%;
+    left: 0; top: 0;
+    width: 14px; height: 100%;
     background: {accent_color};
+    z-index: 3;
+  }}
+  .shape {{ position: absolute; z-index: 1; }}
+  .blob1 {{
+    width: 620px; height: 620px; border-radius: 50%;
+    border: 90px solid {faint};
+    top: -220px; right: -200px;
+  }}
+  .blob2 {{
+    width: 360px; height: 360px; border-radius: 50%;
+    background: {shape_color}; opacity: 0.10;
+    bottom: -90px; left: -80px;
+  }}
+  .blob3 {{
+    width: 180px; height: 180px; border-radius: 50%;
+    background: {accent_color}; opacity: 0.16;
+    top: 180px; right: 120px;
+  }}
+  .ring {{
+    width: 240px; height: 240px; border-radius: 50%;
+    border: 14px solid {shape_color}; opacity: 0.18;
+    bottom: 160px; right: -60px;
+  }}
+  .tri {{
+    width: 0; height: 0;
+    border-left: 90px solid transparent;
+    border-right: 90px solid transparent;
+    border-bottom: 150px solid {shape_color}; opacity: 0.12;
+    top: 60px; left: 380px; transform: rotate(18deg);
+  }}
+  .bar-deco {{
+    width: 300px; height: 14px; border-radius: 7px;
+    background: {accent_color}; opacity: 0.5;
+    bottom: 300px; left: 72px;
+  }}
+  .top-bar {{
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 28px;
+  }}
+  .alu-logo {{
+    background: {logo_bg}; color: #1B1464;
+    font-weight: 900; font-size: 30px;
+    padding: 12px 22px; border-radius: 10px; letter-spacing: 2px;
+  }}
+  .mood-badge {{
+    background: {accent_color}; color: #fff;
+    font-weight: 700; font-size: 15px;
+    padding: 8px 18px; border-radius: 50px;
+    letter-spacing: 2px; text-transform: uppercase;
+  }}
+  .club-name {{
+    font-size: 20px; color: {muted}; font-weight: 500; margin-bottom: 14px;
+  }}
+  .event-emoji {{ font-size: 72px; margin-bottom: 18px; display: block; }}
+  .divider {{
+    width: 90px; height: 6px; background: {accent_color};
+    margin-bottom: 26px; border-radius: 3px;
+  }}
+  .event-type {{
+    font-size: 15px; font-weight: 700; letter-spacing: 5px;
+    text-transform: uppercase; color: {accent_color}; margin-bottom: 18px;
+  }}
+  .event-name {{
+    font-size: 92px; font-weight: 900; line-height: 1.0;
+    margin-bottom: 22px; max-width: 920px; color: {text_color};
+  }}
+  .tagline {{
+    font-size: 30px; color: {accent_color}; font-weight: 500;
+    font-style: italic; margin-bottom: 32px; max-width: 760px;
+  }}
+  .description {{
+    font-size: 24px; line-height: 1.6; color: {text_color};
+    opacity: 0.92; max-width: 780px; margin-bottom: auto;
+  }}
+  .details {{ display: flex; flex-direction: column; gap: 18px; margin-top: 40px; }}
+  .detail-item {{ display: flex; align-items: center; gap: 18px; font-size: 26px; color: {text_color}; }}
+  .detail-icon {{
+    width: 46px; height: 46px; background: {accent_color}; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }}
+  .bottom-bar {{
+    margin-top: 36px; padding-top: 22px; border-top: 1px solid {faint_line};
+    display: flex; justify-content: space-between; align-items: center;
+  }}
+  .bottom-text {{
+    font-size: 14px; color: {muted};
+    letter-spacing: 2px; text-transform: uppercase;
   }}
 </style>
 </head>
 <body>
-<div class="poster">
-  <div class="accent-bar"></div>
-  <div class="circle1"></div>
-  <div class="circle2"></div>
+<div class="accent-bar"></div>
+<div class="shape blob1"></div>
+<div class="shape blob2"></div>
+<div class="shape blob3"></div>
+<div class="shape ring"></div>
+<div class="shape tri"></div>
+<div class="shape bar-deco"></div>
 
+<div class="poster">
   <div class="top-bar">
     <div class="alu-logo">ALU</div>
     {logo_html}
@@ -460,24 +499,25 @@ Respond ONLY with valid JSON in this exact format, no other text:
   <div class="divider"></div>
   <div class="event-name">{self.event_name}</div>
   <div class="tagline">"{tagline}"</div>
+  {description_html}
 
   <div class="details">
     <div class="detail-item">
-      <div class="detail-icon">📅</div>
+      <div class="detail-icon">DATE</div>
       <div class="detail-text">{formatted_date}</div>
     </div>
     <div class="detail-item">
-      <div class="detail-icon">⏰</div>
-      <div class="detail-text">{start} — {end}</div>
+      <div class="detail-icon">TIME</div>
+      <div class="detail-text">{start} &mdash; {end}</div>
     </div>
     <div class="detail-item">
-      <div class="detail-icon">📍</div>
+      <div class="detail-icon">PLACE</div>
       <div class="detail-text">{self.venue}, African Leadership University</div>
     </div>
   </div>
 
   <div class="bottom-bar">
-    <div class="bottom-text">African Leadership University • Kigali, Rwanda</div>
+    <div class="bottom-text">African Leadership University &bull; Kigali, Rwanda</div>
     <div class="bottom-text">ALU Event Portal</div>
   </div>
 </div>
@@ -494,14 +534,14 @@ Respond ONLY with valid JSON in this exact format, no other text:
                 'width': '1080',
                 'height': '1080',
                 'disable-smart-width': '',
-                'zoom': '1'
+                'zoom': '1',
+                'enable-local-file-access': ''
             }
             imgkit.from_file(temp_html, temp_img, options=options)
 
             with open(temp_img, 'rb') as f:
                 image_content = f.read()
 
-            # Delete old poster first
             old_files = frappe.get_all('File',
                 filters={
                     'attached_to_name': self.name,
@@ -515,9 +555,12 @@ Respond ONLY with valid JSON in this exact format, no other text:
                 except Exception:
                     pass
 
+            cache_bust = int(time.time())
+            new_file_name = f'{self.name}_poster_{cache_bust}.png'
+
             file_doc = frappe.get_doc({
                 'doctype': 'File',
-                'file_name': f'{self.name}_poster.png',
+                'file_name': new_file_name,
                 'attached_to_doctype': 'Campus Event',
                 'attached_to_name': self.name,
                 'attached_to_field': 'event_poster',
@@ -577,7 +620,11 @@ Respond ONLY with valid JSON in this exact format, no other text:
                         'event_poster': self.event_poster,
                         'docstatus': 1
                     })
-                    new_event.insert()
+                    frappe.flags['creating_recurring_instance'] = True
+                    try:
+                        new_event.insert()
+                    finally:
+                        frappe.flags['creating_recurring_instance'] = False
                 else:
                     club_leader = frappe.db.get_value('Club', self.organised_by, 'club_leader')
                     if club_leader:

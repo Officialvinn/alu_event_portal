@@ -1,0 +1,101 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "format:LR-{YYYY}-{####}",
+ "creation": "2026-06-10 09:40:57.831364",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "requesting_user",
+  "requested_club",
+  "status",
+  "reviewed_by",
+  "reviewed_at",
+  "decision_notes",
+  "requested_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "requesting_user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Requesting User",
+   "options": "User"
+  },
+  {
+   "fieldname": "requested_club",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Requested Club",
+   "options": "Club"
+  },
+  {
+   "default": "Pending",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Pending\nApproved\nRejected"
+  },
+  {
+   "fieldname": "reviewed_by",
+   "fieldtype": "Link",
+   "label": "Reviewed By",
+   "options": "User"
+  },
+  {
+   "fieldname": "reviewed_at",
+   "fieldtype": "Datetime",
+   "label": "Reviewed At"
+  },
+  {
+   "fieldname": "decision_notes",
+   "fieldtype": "Text",
+   "label": "Decision Notes"
+  },
+  {
+   "fieldname": "requested_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Requested At"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-06-10 09:58:06.251034",
+ "modified_by": "Administrator",
+ "module": "ALU Event Portal",
+ "name": "Club Leader Request",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Student Life",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

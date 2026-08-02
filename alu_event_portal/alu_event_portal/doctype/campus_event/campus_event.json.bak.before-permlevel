@@ -1,0 +1,257 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:event_name",
+ "creation": "2026-04-30 13:41:43.692464",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "event_details_tab",
+  "section_break_z1tj",
+  "event_name",
+  "event_type",
+  "venue",
+  "event_date",
+  "start_time",
+  "end_time",
+  "column_break_bkrm",
+  "parent_event",
+  "organised_by",
+  "description",
+  "status",
+  "amended_from",
+  "tab_2_tab",
+  "additional_info_section",
+  "is_recurring",
+  "recurrence",
+  "recurring_days",
+  "recurrence_end_date",
+  "event_poster",
+  "equipment_needed",
+  "column_break_rwhh",
+  "rejection_type",
+  "rejection_reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_z1tj",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Campus Event",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "event_details_tab",
+   "fieldtype": "Tab Break",
+   "label": "Event Details"
+  },
+  {
+   "fieldname": "event_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Event Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "event_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Event Type",
+   "options": "Club Event\nOfficial University Event",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organised_by",
+   "fieldtype": "Link",
+   "label": "Organised By",
+   "options": "Club"
+  },
+  {
+   "fieldname": "venue",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Venue",
+   "options": "Venue",
+   "reqd": 1
+  },
+  {
+   "fieldname": "event_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Event Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "start_time",
+   "fieldtype": "Time",
+   "label": "Start Time",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_time",
+   "fieldtype": "Time",
+   "label": "End Time",
+   "reqd": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description",
+   "reqd": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nPending\nApproved\nVenue Conflict\nSchedule Conflict\nPermanently Rejected"
+  },
+  {
+   "fieldname": "tab_2_tab",
+   "fieldtype": "Tab Break",
+   "label": "Additional Information"
+  },
+  {
+   "fieldname": "additional_info_section",
+   "fieldtype": "Section Break",
+   "label": "Additional Info"
+  },
+  {
+   "fieldname": "equipment_needed",
+   "fieldtype": "Table",
+   "label": "Equipment Needed",
+   "options": "Event Equipment"
+  },
+  {
+   "fieldname": "rejection_type",
+   "fieldtype": "Select",
+   "label": "Rejection Type",
+   "options": "Venue Conflict\nSchedule Conflict\nPermanent",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "rejection_reason",
+   "fieldtype": "Text",
+   "label": "Rejection Reason",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "event_poster",
+   "fieldtype": "Attach Image",
+   "label": "Event Poster",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_recurring",
+   "fieldtype": "Check",
+   "label": "Is Recurring"
+  },
+  {
+   "fieldname": "recurrence",
+   "fieldtype": "Select",
+   "label": "Recurrence",
+   "options": "Weekly\nBi-Weekly\nMonthly"
+  },
+  {
+   "fieldname": "recurrence_end_date",
+   "fieldtype": "Date",
+   "label": "Recurrence End Date"
+  },
+  {
+   "fieldname": "column_break_bkrm",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "recurring_days",
+   "fieldtype": "Data",
+   "label": "Recurring Days"
+  },
+  {
+   "fieldname": "parent_event",
+   "fieldtype": "Link",
+   "label": "Parent Event",
+   "options": "Campus Event",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_rwhh",
+   "fieldtype": "Column Break"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-05-13 13:44:03.116860",
+ "modified_by": "Administrator",
+ "module": "ALU Event Portal",
+ "name": "Campus Event",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Club Leader",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Student Life",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Guest",
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -248,6 +248,14 @@
    "report": 1,
    "role": "Guest",
    "share": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Student Life",
+   "share": 1,
+   "write": 1
   }
  ],
  "row_format": "Dynamic",
